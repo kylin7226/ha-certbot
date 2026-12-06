@@ -45,6 +45,12 @@ jobs:
   homeassistant:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        ha: ["2026.11.1", "2026.12.0"]
+    env:
+      HA_VERSION: ${{ matrix.ha }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -53,7 +59,7 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-test.txt
       - name: Install Home Assistant and integration dependencies
-        run: python -m pip install homeassistant==2026.11.1 -r requirements-test.txt
+        run: python -m pip install "homeassistant==$HA_VERSION" -r requirements-test.txt
       - name: Check dependency consistency
         run: python -m pip check
       - name: Check real Home Assistant APIs and forms
@@ -62,7 +68,7 @@ jobs:
         run: python tests/ha_smoke.py
       - name: Annotate failures
         if: failure()
-        run: 'echo "::error::Home Assistant 2026.11.1 compatibility smoke failed; inspect the failing step."'
+        run: 'echo "::error::Home Assistant $HA_VERSION compatibility smoke failed; inspect the failing step."'
 
   release:
     needs: [regression, homeassistant]

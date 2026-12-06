@@ -352,3 +352,6 @@ def test_release_materials_and_ci_are_consistent():
     assert workflow["jobs"]["release"]["if"] == "github.ref == 'refs/heads/main'"
     assert workflow["jobs"]["release"]["permissions"] == {"contents": "write"}
     assert all("permissions" not in workflow["jobs"][job] for job in ("regression", "homeassistant"))
+    matrix = workflow["jobs"]["homeassistant"]["strategy"]["matrix"]["ha"]
+    assert matrix[0] == hacs["homeassistant"]
+    assert workflow["jobs"]["homeassistant"]["strategy"]["fail-fast"] is False
