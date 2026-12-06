@@ -75,8 +75,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Create release branch for the verified commit
         run: |
-          version=$(python3 -c 'import json; print(json.load(open("custom_components/ha_certbot/manifest.json"))["version"])')
-          branch="release/v${version}-${GITHUB_RUN_NUMBER}"
+          branch="release/$(TZ=Asia/Shanghai date +%Y.%m.%d)-${GITHUB_RUN_NUMBER}"
           if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
             echo "${branch} already exists"
           else
