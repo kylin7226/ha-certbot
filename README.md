@@ -8,7 +8,7 @@
 
 ## 特点
 
-- **100+ DNS 服务商**：Cloudflare、阿里云、DNSPod、GoDaddy、deSEC、DuckDNS、HE、OVH……
+- **90+ DNS 服务商**：Cloudflare、阿里云、DNSPod、GoDaddy、deSEC、DuckDNS、HE、OVH……
   列表直接来自 dns-lexicon，配置界面里可搜索，也可以手动输入名称。
 - **多个 CA**：Let's Encrypt（正式 / Staging）、ZeroSSL、Google Trust Services、SSL.com、Actalis，
   或者填任意自定义 ACME 目录地址。
@@ -112,7 +112,7 @@ automation:
   - alias: "SSL 证书即将到期"
     trigger:
       - platform: numeric_state
-        entity_id: sensor.example_com_lets_encrypt_certificate
+        entity_id: sensor.example_com_let_s_encrypt_certificate
         attribute: days_remaining
         below: 15
     action:
@@ -138,6 +138,26 @@ automation:
 - 签发成功后调用 `reload_service`（例如 `homeassistant.restart`，让 HA 换上新证书）
 - 事件：`ha_certbot_issued` / `ha_certbot_failed`
 
+事件数据：
+
+| 事件 | 字段 |
+|------|------|
+| `ha_certbot_issued` | `entry_id`、`domains`、`expiry_date`、`certificate_path` |
+| `ha_certbot_failed` | `entry_id`、`domains`、`error` |
+
+### 选项
+
+集成条目的“配置”中可以调整：
+
+| 选项 | 默认值 | 取值范围 | 说明 |
+|------|--------|----------|------|
+| `auto_renew` | 开 | 开 / 关 | 关闭后不会自动续期，只能手动调用服务 |
+| `days` | 30 | 1–180 | 剩余天数不超过该值时续期 |
+| `check_hours` | 6 | 1–168 | 每隔多少小时检查一次证书 |
+| `propagation_timeout` | 180 | 10–3600 秒 | 等待 DNS 记录生效的最长时间 |
+| `propagation_interval` | 5 | 1–300 秒 | 两次 DNS 生效检查之间的间隔 |
+| `reload_service` | 空 | 服务名 | 签发成功后调用的服务，例如 `homeassistant.restart` |
+
 ## DNS 服务商凭证示例
 
 | 服务商 | provider 名称 | 凭证字段 |
@@ -158,9 +178,19 @@ automation:
 创建前检查既有同名同值 TXT；只按记录 ID 清理本次新增且内容未改变的记录。
 如果服务商无法列出新记录或返回稳定 ID，将明确报错并保留记录供人工检查，不进行无法确认归属的删除。
 
-注意：部分服务商在 dns-lexicon 里需要额外的 Python 包（extra），例如 `route53` 需要 `boto3`、
-`qcloud` 需要 `tencentcloud-sdk-python`。Home Assistant 只会安装 `requirements` 里列出的包，
-不会安装 extra，这类服务商需要你在容器内自行安装对应依赖后才能使用。
+注意：以下服务商在 dns-lexicon 里需要额外的 Python 包（extra），HA 只会安装 `requirements` 里列出的包，
+不会安装 extra。缺少依赖时配置页面仍会列出这些服务商的凭证字段，但校验凭证时会失败，
+页面显示“DNS 服务商拒绝了这些凭证”，日志里会记录具体错误。
+需要你在容器内自行安装对应依赖后才能使用：
+
+| provider 名称 | 需要的包 |
+|---------------|----------|
+| `route53` | `boto3` |
+| `qcloud` | `tencentcloud-sdk-python` |
+| `softlayer` | `SoftLayer` |
+| `gransy` | `zeep` |
+| `localzone` | `localzone` |
+| `oci` | `oci` |
 
 ## 常见问题
 
