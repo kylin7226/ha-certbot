@@ -340,4 +340,8 @@ def test_release_materials_and_ci_are_consistent():
     assert "MIT License" in (root / "LICENSE").read_text()
     assert workflow["permissions"] == {"contents": "read"}
     assert workflow["concurrency"]["cancel-in-progress"] is True
-    assert set(workflow["jobs"]) == {"regression", "homeassistant"}
+    assert set(workflow["jobs"]) == {"regression", "homeassistant", "release"}
+    assert workflow["jobs"]["release"]["needs"] == ["regression", "homeassistant"]
+    assert workflow["jobs"]["release"]["if"] == "github.ref == 'refs/heads/main'"
+    assert workflow["jobs"]["release"]["permissions"] == {"contents": "write"}
+    assert all("permissions" not in workflow["jobs"][job] for job in ("regression", "homeassistant"))

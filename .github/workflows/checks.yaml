@@ -63,3 +63,23 @@ jobs:
       - name: Annotate failures
         if: failure()
         run: 'echo "::error::Home Assistant 2026.11.1 compatibility smoke failed; inspect the failing step."'
+
+  release:
+    needs: [regression, homeassistant]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create release branch for the verified commit
+        run: |
+          version=$(python3 -c 'import json; print(json.load(open("custom_components/ha_certbot/manifest.json"))["version"])')
+          branch="release/v${version}-${GITHUB_RUN_NUMBER}"
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            echo "${branch} already exists"
+          else
+            git push origin "HEAD:refs/heads/${branch}"
+            echo "created ${branch}"
+          fi
