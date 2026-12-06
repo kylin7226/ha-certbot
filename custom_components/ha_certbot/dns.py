@@ -156,6 +156,32 @@ def _bounded_provider(name: str, base: type) -> type:
     return base
 
 
+_timeout_threads: set[int] = set()
+_original_send: Any = None
+
+
+def _requests_timeout(stack: ExitStack) -> None:
+    """Give provider requests that carry no timeout one, on the calling thread only."""
+    global _original_send
+    import requests.adapters
+
+    thread = threading.get_ident()
+    _timeout_threads.add(thread)
+    stack.callback(_timeout_threads.discard, thread)
+    if _original_send is None:
+        _original_send = requests.adapters.HTTPAdapter.send
+
+        def send(self, request, stream=False, timeout=None, verify=True, cert=None, proxies=None):
+            if timeout is None and threading.get_ident() in _timeout_threads:
+                timeout = NETWORK_TIMEOUT
+            return _original_send(
+                self, request, stream=stream, timeout=timeout, verify=verify, cert=cert,
+                proxies=proxies,
+            )
+
+        requests.adapters.HTTPAdapter.send = send
+
+
 class DnsChallenge:
     """Creates and removes the TXT records of one issuance, one client per zone."""
 
@@ -167,6 +193,7 @@ class DnsChallenge:
         self._created: list[tuple[str, str, str, str]] = []
 
     def __enter__(self) -> "DnsChallenge":
+        _requests_timeout(self._stack)
         return self
 
     def __exit__(self, exc_type: Any, exc_value: Any, traceback: Any) -> bool:

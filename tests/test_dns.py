@@ -200,6 +200,24 @@ def test_preexisting_aliyun_record_is_preserved(aliyun_api):
     assert "AddDomainRecord" not in aliyun_api.actions
 
 
+def test_other_providers_get_a_timeout(monkeypatch):
+    dns._original_send = None
+    seen = []
+
+    def record(self, request, **kwargs):
+        seen.append(kwargs.get("timeout"))
+        return response({})
+
+    monkeypatch.setattr(requests.adapters.HTTPAdapter, "send", record)
+    with dns.DnsChallenge("desec", {"auth_token": "TEST_TOKEN"}):
+        requests.get("https://api.invalid/")
+        assert dns._timeout_threads == {threading.get_ident()}
+    requests.get("https://api.invalid/")
+    dns._original_send = None
+    assert seen == [dns.NETWORK_TIMEOUT, None]
+    assert not dns._timeout_threads
+
+
 def test_create_false_is_not_tracked_as_success():
     operations = Mock()
     operations.list_records.return_value = []

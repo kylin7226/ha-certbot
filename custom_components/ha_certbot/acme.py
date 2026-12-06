@@ -445,6 +445,8 @@ class CertificateManager:
         live = self.live_dir(domains[0])
         live.mkdir(parents=True, exist_ok=True)
         generation = Path(tempfile.mkdtemp(prefix="generation-", dir=live))
+        # mkdtemp is 0700; only the key is secret, the chain must stay readable for /ssl consumers.
+        os.chmod(generation, 0o755)
         pending = live / f".current-{uuid4().hex}"
         published = False
         try:

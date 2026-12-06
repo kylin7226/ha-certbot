@@ -158,6 +158,13 @@ def test_reject_bad_ca_response_without_publishing(manager, fault):
     assert paths["fullchain"].read_bytes() == before
 
 
+def test_certificate_directory_stays_readable_for_shared_ssl(manager):
+    paths = install(manager)
+    assert stat.S_IMODE(paths["fullchain"].parent.resolve().stat().st_mode) == 0o755
+    assert stat.S_IMODE(paths["key"].stat().st_mode) == 0o600
+    assert stat.S_IMODE(paths["fullchain"].stat().st_mode) == 0o644
+
+
 def test_private_key_private_before_replace(tmp_path, monkeypatch):
     path = tmp_path / "key.pem"
     replace = acme.os.replace

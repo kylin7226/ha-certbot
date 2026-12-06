@@ -105,7 +105,7 @@ http:
 
 - 状态：`valid` / `renewal_required` / `expired` / `not_found` / `error`
 - 属性：`domain`、`domains`、`expiry_date`、`days_remaining`、`issuer`、`serial_number`、
-  `certificate_path`、`key_path`、`auto_renew`、`last_issued`、`last_error`
+  `certificate_path`、`key_path`、`auto_renew`、`last_issued`、`last_error`、`error`（当前证书无法读取时的原因）
 
 ```yaml
 automation:
@@ -153,7 +153,7 @@ automation:
 阿里云选择 `aliyun`，`auth_key_id` 填 RAM 用户的 AccessKey ID，`auth_secret` 填 AccessKey Secret。
 该用户需要读取域名信息、查询、新增及删除目标域名 DNS 记录的权限；建议限制到需要签发的域名。
 阿里云不需要额外的 SDK 或手动 pip 安装。集成修正了 Lexicon 3.26.0 的 UTC 时间戳，
-并为阿里云、Cloudflare API 请求设置 30 秒网络超时。已覆盖离线签名、认证、TXT 创建与清理测试；
+并为所有服务商的 API 请求设置 30 秒网络超时。已覆盖离线签名、认证、TXT 创建与清理测试；
 真实阿里云账户及 CA 签发仍需部署后验证，建议先使用 Staging。
 创建前检查既有同名同值 TXT；只按记录 ID 清理本次新增且内容未改变的记录。
 如果服务商无法列出新记录或返回稳定 ID，将明确报错并保留记录供人工检查，不进行无法确认归属的删除。
